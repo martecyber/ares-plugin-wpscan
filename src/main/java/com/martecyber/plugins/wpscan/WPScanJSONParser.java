@@ -138,7 +138,16 @@ public class WPScanJSONParser implements ImportParser {
             }
 
             String raw;
-            try { raw = MAPPER.writeValueAsString(vuln); } catch (Exception e) { raw = "{}"; }
+            try {
+                // The vulnerability plus the component it was found on (version, location, how it
+                // was identified), without that component's other vulnerabilities.
+                var full = (com.fasterxml.jackson.databind.node.ObjectNode) vuln.deepCopy();
+                var component = (com.fasterxml.jackson.databind.node.ObjectNode) node.deepCopy();
+                component.remove("vulnerabilities");
+                component.put("name", context);
+                full.set("component", component);
+                raw = MAPPER.writeValueAsString(full);
+            } catch (Exception e) { raw = "{}"; }
             String templateId = "wpscan-" + title.toLowerCase().replaceAll("[^a-z0-9]+", "-");
             if (templateId.length() > 200) templateId = templateId.substring(0, 200);
 
